@@ -75,6 +75,9 @@ pub struct RenderState {
     #[cfg(not(target_arch = "wasm32"))]
     pub available_adapters: Vec<wgpu::Adapter>,
 
+	/// wgpu Instance
+	pub instance: wgpu::Instance,
+
     /// Wgpu device used for rendering, created from the adapter.
     pub device: wgpu::Device,
 
@@ -189,7 +192,7 @@ impl RenderState {
             instance.enumerate_adapters(backends)
         };
 
-        let (adapter, device, queue) = match config.wgpu_setup.clone() {
+        let (instance, adapter, device, queue) = match config.wgpu_setup.clone() {
             WgpuSetup::CreateNew(WgpuSetupCreateNew {
                 instance_descriptor: _,
                 power_preference,
@@ -223,14 +226,14 @@ impl RenderState {
                         .await?
                 };
 
-                (adapter, device, queue)
+                (instance.clone(), adapter, device, queue)
             }
             WgpuSetup::Existing(WgpuSetupExisting {
-                instance: _,
+                instance,
                 adapter,
                 device,
                 queue,
-            }) => (adapter, device, queue),
+            }) => (instance, adapter, device, queue),
         };
 
         let surface_formats = {
@@ -248,6 +251,7 @@ impl RenderState {
         // It doesn't make sense to switch to Rc for that special usecase, so simply disable the lint.
         #[allow(clippy::arc_with_non_send_sync, clippy::allow_attributes)] // For wasm
         Ok(Self {
+        	instance,
             adapter,
             #[cfg(not(target_arch = "wasm32"))]
             available_adapters,
